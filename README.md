@@ -93,7 +93,7 @@ npm run test:e2e
 npm run build
 ```
 
-`npm run test:e2e` inicia el servidor local si no hay uno disponible en `127.0.0.1:3000`. Las variables de ejemplo están en `.env.example`; no copies secretos a archivos versionados. La guía visual está en `docs/identidad-visual.md`.
+`npm run test:e2e` inicia Next.js en `localhost:3101` junto con un backend Supabase HTTP simulado, aislado en memoria en `localhost:54321`. El E2E de planes valida crear, editar, archivar y recargar un plan sin usar credenciales reales ni escribir datos remotos; Playwright inyecta una URL y clave ficticias al servidor de prueba. Las variables de ejemplo para desarrollo normal están en `.env.example`; no copies secretos a archivos versionados. La guía visual está en `docs/identidad-visual.md`.
 
 ## Supabase Auth (etapa 2)
 
