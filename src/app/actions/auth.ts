@@ -10,6 +10,7 @@ import {
 import { getAuthCallbackUrl, getSafeRedirectPath } from "@/lib/auth/redirects";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/lib/auth/session";
+import { hasAdultAttestation } from "@/lib/auth/adult-attestation";
 
 export type AuthActionState = {
   kind: "info" | "error";
@@ -60,6 +61,7 @@ export async function registerAction(
     email: readFormString(formData, "email"),
     password: readFormString(formData, "password"),
     passwordConfirmation: readFormString(formData, "passwordConfirmation"),
+    adultConfirmed: readFormString(formData, "adultConfirmed") === "on",
   });
 
   if (!result.success) {
@@ -76,6 +78,7 @@ export async function registerAction(
     password: result.data.password,
     options: {
       emailRedirectTo: getAuthCallbackUrl("/perfil?verified=1"),
+      data: { adult_attested_at: new Date().toISOString() },
     },
   });
 
@@ -147,7 +150,50 @@ export async function loginAction(
     };
   }
 
-  redirect(getSafeRedirectPath(readFormString(formData, "next")));
+  const nextPath = getSafeRedirectPath(readFormString(formData, "next"));
+  if (!hasAdultAttestation(data.user)) {
+    redirect(
+      nextPath.startsWith("/confirmar-edad")
+        ? nextPath
+        : `/confirmar-edad?next=${encodeURIComponent(nextPath)}`,
+    );
+  }
+  redirect(nextPath);
+}
+
+export async function confirmAdultEligibilityAction(
+  _previousState: AuthActionState | undefined,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const nextPath = getSafeRedirectPath(readFormString(formData, "next"));
+  if (readFormString(formData, "adultConfirmed") !== "on") {
+    return {
+      kind: "error",
+      message: "Confirmá que tenés 18 años o más para continuar.",
+    };
+  }
+
+  const user = await getAuthenticatedUser();
+  if (!user || !user.email_confirmed_at) {
+    return {
+      kind: "error",
+      message: "Iniciá sesión y verificá tu email antes de continuar.",
+    };
+  }
+
+  const supabase = await createServerSupabaseClient({ writeCookies: true });
+  const { error } = await supabase.auth.updateUser({
+    data: { adult_attested_at: new Date().toISOString() },
+  });
+  if (error) {
+    logAuthError("confirmAdultEligibility", error);
+    return {
+      kind: "error",
+      message: "No pudimos guardar la confirmación. Probá de nuevo más tarde.",
+    };
+  }
+
+  redirect(nextPath);
 }
 
 export async function resendVerificationAction(

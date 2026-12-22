@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
   loginAction,
+  confirmAdultEligibilityAction,
   registerAction,
   resendVerificationAction,
   updatePasswordAction,
@@ -93,12 +94,45 @@ export function RegisterForm() {
       />
       <FieldError field="passwordConfirmation" state={state} />
 
+      <label className="auth-checkbox" htmlFor="adultConfirmed">
+        <input
+          id="adultConfirmed"
+          name="adultConfirmed"
+          required
+          type="checkbox"
+          {...inputErrorProps(state, "adultConfirmed")}
+        />
+        Confirmo que tengo 18 años o más.
+      </label>
+      <FieldError field="adultConfirmed" state={state} />
+
       <button className="button button-primary auth-submit" disabled={pending}>
         {pending ? "Enviando…" : "Crear cuenta"}
       </button>
       <p className="auth-form-note">
         Te enviaremos un enlace para confirmar tu email antes de acceder.
       </p>
+    </form>
+  );
+}
+
+export function AdultConfirmationForm({ nextPath }: { nextPath: string }) {
+  const [state, action, pending] = useActionState(
+    confirmAdultEligibilityAction,
+    undefined,
+  );
+
+  return (
+    <form action={action} className="auth-form">
+      <input name="next" type="hidden" value={nextPath} />
+      <Feedback state={state} />
+      <label className="auth-checkbox" htmlFor="adultConfirmed">
+        <input id="adultConfirmed" name="adultConfirmed" required type="checkbox" />
+        Declaro que tengo 18 años o más y quiero continuar usando NutriTrack.
+      </label>
+      <button className="button button-primary auth-submit" disabled={pending}>
+        {pending ? "Confirmando…" : "Confirmar y continuar"}
+      </button>
     </form>
   );
 }

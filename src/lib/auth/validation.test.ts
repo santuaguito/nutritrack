@@ -25,6 +25,7 @@ describe("auth validation", () => {
         email: "user@example.com",
         password: "short",
         passwordConfirmation: "short",
+        adultConfirmed: true,
       }).success,
     ).toBe(false);
     expect(
@@ -32,6 +33,15 @@ describe("auth validation", () => {
         email: "user@example.com",
         password: "a secure password",
         passwordConfirmation: "a different password",
+        adultConfirmed: true,
+      }).success,
+    ).toBe(false);
+    expect(
+      registrationSchema.safeParse({
+        email: "user@example.com",
+        password: "a secure password",
+        passwordConfirmation: "a secure password",
+        adultConfirmed: false,
       }).success,
     ).toBe(false);
   });

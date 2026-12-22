@@ -11,6 +11,9 @@ test("registration explains email verification without submitting a request", as
   await expect(
     page.getByText("Te enviaremos un enlace para confirmar tu email antes de acceder."),
   ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Confirmo que tengo 18 años o más." }),
+  ).toHaveAttribute("required", "");
   await expect(page.getByRole("textbox", { name: "Email" })).toBeVisible();
 });
 
@@ -35,6 +38,7 @@ test("registration validates passwords before contacting Supabase", async ({
   await page
     .getByLabel("Repetí la contraseña")
     .fill("different-password");
+  await page.getByRole("checkbox", { name: "Confirmo que tengo 18 años o más." }).check();
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await expect(page.getByText("Revisá los datos ingresados.", { exact: true })).toBeVisible();

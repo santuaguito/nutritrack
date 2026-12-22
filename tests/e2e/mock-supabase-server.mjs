@@ -7,6 +7,37 @@ const nextPort = 3101;
 const e2eUserId = "a1111111-1111-4111-8111-111111111111";
 let plans = [];
 let planItems = [];
+let foods = [
+  {
+    id: "f1111111-1111-4111-8111-111111111111",
+    owner_user_id: null,
+    name: "Arroz de prueba",
+    brand: null,
+    barcode: null,
+    basis_quantity: 100,
+    basis_unit: "g",
+    weight_state: "cooked",
+    calories_kcal: 130,
+    protein_g: 2.7,
+    carbs_g: 28,
+    fat_g: 0.3,
+    saturated_fat_g: null,
+    sugars_g: null,
+    fiber_g: null,
+    salt_g: null,
+    sodium_mg: null,
+    source_name: "Fixture E2E",
+    source_reference: null,
+    ingredients_text: null,
+    allergens_text: null,
+    additives_text: null,
+    image_url: null,
+    source_updated_at: null,
+    fetched_at: null,
+  },
+];
+let meals = [];
+let mealItems = [];
 
 function send(response, status, body, headers = {}) {
   response.writeHead(status, {
@@ -107,8 +138,10 @@ async function handleRest(request, response, url) {
   }
 
   if (!["nutrition_plans", "nutrition_plan_items", "user_preferences", "daily_targets"].includes(table)) {
-    send(response, 404, { message: "Unknown mock table" });
-    return;
+    if (!["foods", "meals", "meal_items"].includes(table)) {
+      send(response, 404, { message: "Unknown mock table" });
+      return;
+    }
   }
 
   if (request.method === "GET") {
@@ -127,7 +160,16 @@ async function handleRest(request, response, url) {
                   beef_meals_per_week_limit: null,
                 },
               ]
-            : [];
+            : table === "foods"
+              ? foods
+              : table === "meals"
+                ? meals.map((meal) => ({
+                    ...meal,
+                    meal_items: mealItems.filter((item) => item.meal_id === meal.id),
+                  }))
+                : table === "meal_items"
+                  ? mealItems
+                  : [];
     rows = rows.filter((row) => matches(row, url.searchParams));
     rows = sortRows(rows, url.searchParams.get("order"));
     send(response, 200, rows);
@@ -142,9 +184,33 @@ async function handleRest(request, response, url) {
     return;
   }
 
+  if (request.method === "POST" && ["foods", "meals", "meal_items"].includes(table)) {
+    const body = await readJson(request);
+    const tableRows = table === "foods" ? foods : table === "meals" ? meals : mealItems;
+    const created = { id: randomUUID(), ...body };
+    tableRows.push(created);
+    send(response, 201, undefined, { prefer: "return=minimal" });
+    return;
+  }
+
+  if (request.method === "DELETE" && ["foods", "meals", "meal_items"].includes(table)) {
+    const tableRows = table === "foods" ? foods : table === "meals" ? meals : mealItems;
+    const removed = tableRows.filter((row) => matches(row, url.searchParams));
+    const removedIds = new Set(removed.map((row) => row.id));
+    const kept = tableRows.filter((row) => !removedIds.has(row.id));
+    if (table === "foods") foods = kept;
+    if (table === "meals") {
+      meals = kept;
+      mealItems = mealItems.filter((item) => !removedIds.has(item.meal_id));
+    }
+    if (table === "meal_items") mealItems = kept;
+    send(response, 200, removed);
+    return;
+  }
+
   if (request.method === "PATCH") {
     const body = await readJson(request);
-    const tableRows = table === "nutrition_plans" ? plans : planItems;
+    const tableRows = table === "nutrition_plans" ? plans : table === "nutrition_plan_items" ? planItems : table === "foods" ? foods : table === "meals" ? meals : mealItems;
     const changed = tableRows.filter((row) => matches(row, url.searchParams));
     for (const row of changed) Object.assign(row, body);
     const returnsRepresentation = request.headers.prefer?.includes(
@@ -175,6 +241,10 @@ const backend = createServer(async (request, response) => {
       );
       plans = plans.filter((plan) => plan.user_id !== userId);
       planItems = planItems.filter((item) => !removedPlanIds.has(item.plan_id));
+      const removedMealIds = new Set(meals.filter((meal) => meal.user_id === userId).map((meal) => meal.id));
+      meals = meals.filter((meal) => meal.user_id !== userId);
+      mealItems = mealItems.filter((item) => !removedMealIds.has(item.meal_id));
+      foods = foods.filter((food) => food.owner_user_id !== userId);
       send(response, 200, { ok: true });
       return;
     }
@@ -185,6 +255,9 @@ const backend = createServer(async (request, response) => {
       send(response, 200, {
         plans: userPlans,
         planItems: planItems.filter((item) => userPlanIds.has(item.plan_id)),
+        meals: meals.filter((meal) => meal.user_id === userId),
+        mealItems: mealItems.filter((item) => userPlanIds.has(item.meal_id) || meals.some((meal) => meal.id === item.meal_id && meal.user_id === userId)),
+        foods: foods.filter((food) => food.owner_user_id === null || food.owner_user_id === userId),
       });
       return;
     }

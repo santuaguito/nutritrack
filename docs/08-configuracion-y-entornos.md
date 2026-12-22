@@ -12,10 +12,14 @@ Crear `.env.example` con nombres y valores vacíos/de ejemplo:
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (o publishable key según versión vigente)
 - `SUPABASE_SERVICE_ROLE_KEY` solo server-side si alguna operación administrativa estrictamente necesaria la requiere; preferir no usarla.
-- `GEMINI_API_KEY` server-side si se elige Gemini.
+- `OPEN_FOOD_FACTS_LOOKUP_ENABLED` (default `false`): habilitar consultas externas solo después de completar el formulario de uso.
+- `OPEN_FOOD_FACTS_USAGE_FORM_COMPLETED` (default `false`): declaración explícita de que se completó el formulario de Open Food Facts.
+- `OPEN_FOOD_FACTS_CONTACT_EMAIL`: email identificable incluido en el `User-Agent` requerido por Open Food Facts.
 - `NUTRITION_PROVIDER_API_KEY` solo si se integra proveedor externo.
 
 No inventar claves. No commitear `.env`, `.env.local` ni secretos. Verificar `.gitignore`.
+La consulta externa a Open Food Facts permanece bloqueada si falta cualquiera de sus tres requisitos. No habilitar Gemini para NutriTrack: sus términos actuales excluyen aplicaciones de consumo.
+Completar el [formulario de uso de la API de Open Food Facts](https://docs.google.com/forms/d/e/1FAIpQLSdIE3D8qvjC_zRJw1W8OmuHhsWJ_NSckiiniAHlfaVwUZCziQ/viewform) antes de activar las consultas.
 
 ## Supabase Auth y correo transaccional
 

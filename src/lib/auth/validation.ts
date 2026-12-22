@@ -19,6 +19,9 @@ export const registrationSchema = z
     email: emailSchema,
     password: passwordSchema,
     passwordConfirmation: z.string(),
+    adultConfirmed: z.literal(true, {
+      error: "Confirmá que tenés 18 años o más.",
+    }),
   })
   .refine((values) => values.password === values.passwordConfirmation, {
     path: ["passwordConfirmation"],

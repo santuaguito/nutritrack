@@ -959,6 +959,23 @@ button:focus-visible {
   font-size: 14px;
 }
 
+.auth-form .auth-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 8px;
+  line-height: 1.55;
+}
+
+.auth-form .auth-checkbox input {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: var(--sage-deep);
+}
+
 .auth-form input:focus {
   border-color: var(--sage-deep);
   outline: 3px solid rgb(69 107 85 / 16%);
@@ -1508,5 +1525,161 @@ button:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.food-page {
+  width: min(100%, 1280px);
+}
+
+.food-log-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.9fr);
+  align-items: start;
+  gap: 22px;
+  margin-top: 28px;
+}
+
+.food-main-column,
+.food-side-column,
+.food-meal-list {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.food-meal-section,
+.food-section-heading {
+  display: grid;
+  gap: 14px;
+}
+
+.food-section-heading .eyebrow {
+  margin: 0;
+}
+
+.food-section-heading h2,
+.food-manual-form summary {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.food-meal-card,
+.food-item-edit-form {
+  display: grid;
+  gap: 15px;
+}
+
+.food-meal-items,
+.food-catalog-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.food-meal-item,
+.food-catalog-list > li,
+.food-product-preview {
+  display: grid;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fff;
+}
+
+.food-catalog-list > li > span,
+.food-catalog-list small,
+.food-product-preview p {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.food-nutrient-list,
+.food-product-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.food-nutrient-list > div,
+.food-product-details > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f5f6f1;
+}
+
+.food-nutrient-list dt,
+.food-product-details dt {
+  color: var(--ink-muted);
+  font-size: 10px;
+}
+
+.food-nutrient-list dd,
+.food-product-details dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.food-product-preview h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.food-product-preview > img {
+  width: min(100%, 150px);
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.food-camera-scanner {
+  display: grid;
+  gap: 10px;
+}
+
+.food-camera-scanner video {
+  width: 100%;
+  max-height: 300px;
+  border-radius: 14px;
+  background: #172019;
+  object-fit: cover;
+}
+
+.barcode-form {
+  align-items: end;
+}
+
+.food-manual-form summary {
+  cursor: pointer;
+}
+
+.food-empty-state {
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 15px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .food-log-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .food-nutrient-list,
+  .food-product-details {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

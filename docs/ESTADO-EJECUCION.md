@@ -2,10 +2,10 @@
 
 > Actualizar este archivo al cerrar cada etapa. No declarar una etapa aprobada sin evidencia verificable.
 
-- **Etapa actual:** 4
+- **Etapa actual:** 5
 - **Estado:** EN IMPLEMENTACIÓN
-- **Última etapa aprobada:** 3 (excepción de entorno autorizada)
-- **Próxima etapa autorizada:** Etapa 4 — planes y preferencias
+- **Última etapa aprobada:** 4 — plan y preferencias
+- **Próxima etapa autorizada:** Etapa 5 — catálogo nutricional y registro de comidas
 
 ## Auditoría inicial — etapa 0 aprobada
 
@@ -82,6 +82,23 @@
 - El usuario confirmó que ejecutó la migración de etapa 4 en `main Production`; el SQL Editor mostró `Success. No rows returned`. No repetí la migración. La verificación de esquema fue 9/9 y el diagnóstico runtime fue 13/13, ambos ejecutados en SQL Editor con fixtures transaccionales revertidos.
 - Validación local final de etapa 4: `npm run lint`, `npm run typecheck`, `npm run test` (**22**), `npm run build` y `PLAYWRIGHT_BROWSERS_PATH=/tmp/nutritrack-playwright-browsers npm run test:e2e` (**12**, escritorio/móvil), todas aprobadas. El E2E CRUD persiste entre requests y recargas en el backend HTTP simulado local; la integridad/RLS real del esquema se cubrió aparte con las pruebas pgTAP 9/9, 13/13 y 19/19 en transacciones revertidas.
 
+## Etapa 5 — implementación local en curso
+
+- El usuario aprobó la etapa 4 al confirmar que todas sus pruebas pasaron y pidió continuar con la etapa 5.
+- `/alimentacion` ya permite buscar alimentos, registrar manualmente valores con fuente y datos ausentes explícitos, crear/editar/eliminar comidas y confirmar/editar/eliminar porciones. Los registros guardan snapshots nutricionales y referencia de origen; campos desconocidos siguen en `NULL`, mientras cero se conserva como valor real.
+- El catálogo de porciones iniciales viene de `docs/02-reglas-de-negocio.md`; no se inventaron macros. Los alimentos envasados se consultan desde el servidor con Open Food Facts, se guardan en el catálogo privado del usuario y no crean consumos hasta que este confirma comida y cantidad.
+- La migración `20261221010000_stage5_foods_meals.sql` fue aplicada por el usuario en `main Production`; SQL Editor confirmó `Success. No rows returned`. **No volver a ejecutarla.**
+- Verificación remota de solo lectura equivalente a `stage5_schema_diagnostics.sql`: 11/11 condiciones revisadas. `meal_items.quantity` es `numeric` y `quantity_g` ya no existe; la unicidad `(owner_user_id, barcode)` está activa; RLS y políticas esperadas de `foods` están presentes; `food_lookup_logs` tiene RLS y no concede privilegios de tabla a `anon`/`authenticated`; `claim_food_lookup()` es `SECURITY DEFINER`, fija `search_path` vacío, permite ejecución a `authenticated` y la deniega a `anon`. El SQL de migración no se repitió.
+- Prueba de aislamiento en `main Production` con las dos cuentas confirmadas, asumiendo el rol `authenticated` y alternando `auth.uid()`: A leyó su alimento, comida y porción de prueba (1/1/1); B no vio ninguno (0/0/0). Todo se ejecutó dentro de una transacción con `ROLLBACK`; una consulta posterior confirmó cero alimentos de prueba persistidos.
+- Cobertura local inicial: EAN/UPC, normalización OFF y cálculo nutricional. `npm run lint`, `npm run typecheck` y `npm run test` pasan (32). Nuevo E2E de CRUD de alimentación en backend HTTP simulado: 2/2 (escritorio/móvil), incluye creación del alimento y comida, confirmación/cálculo, edición, persistencia tras recarga y eliminación de comida.
+- `next.config.ts` separa `.next-e2e` para que el servidor E2E no choque con un `next dev` que ya esté usando `.next`.
+- Integrado `@zxing/browser` con carga diferida en cliente, formatos EAN-13/EAN-8/UPC-A/UPC-E y preferencia por cámara trasera; los errores de permisos o falta de cámara ofrecen ingreso manual. Licencias verificadas: MIT para la capa browser y Apache-2.0 para ZXing library. La prueba unitaria cubre inicio, lectura, cierre/liberación y fallback; la lectura física en Safari/iOS aún requiere validación en dispositivo.
+- La batería local final pasó: lint, typecheck, 36 pruebas unitarias, build con `NUTRITRACK_E2E=0` y 14 E2E contra el mock local. La auditoría de dependencias de producción (`npm audit --omit=dev`) reportó cero vulnerabilidades; npm reportó dos advisories de severidad alta en el árbol completo de dependencias, pendientes de identificar fuera del alcance de producción.
+- Por decisión del usuario, el registro de alimentos queda en carga manual, sin extracción fotográfica con IA. Se retiraron el endpoint y los componentes de Gemini; no se hizo ninguna llamada a ese proveedor. NutriTrack conserva la declaración de mayoría de edad aprobada previamente.
+- Los términos vigentes de Gemini API (23-03-2026) excluyen aplicaciones de consumo, por lo que Gemini no es una opción habilitable para NutriTrack aunque su nivel gratuito no cobre tokens.
+- Open Food Facts no cobra por consulta de producto y establece un límite de 15 solicitudes/minuto/IP. La implementación limita el uso global a 10/minuto y atribuye fuente y licencias en la ficha. El usuario confirmó que completó el formulario y proporcionó un email válido; los flags y el `User-Agent` ya están configurados en `.env.local`. No se hizo ninguna consulta externa; las consultas ocurrirán solo cuando se use la búsqueda por código.
+- La validación local vigente pasó: lint, typecheck, 42 pruebas unitarias, build y 14 E2E (escritorio/móvil) contra el mock. Las pruebas incluyen bloqueo de Open Food Facts sin requisitos y el `User-Agent` con email de contacto. En remoto se ejecutaron diagnósticos de lectura y una prueba A/B transaccional revertida, sin datos de prueba persistidos. Falta probar físicamente el lector en Safari/iOS; no avanzar a etapa 6 hasta cerrar esta puerta.
+
 ## Plan inicial aprobado
 
 1. **Etapa 1 — Base:** Git aislado, estructura Next.js/TypeScript, identidad visual, entorno sin secretos y scripts de calidad.
@@ -106,8 +123,8 @@ En cada etapa se implementa solo su alcance, se ejecutan pruebas específicas y 
 | 1 | APROBADA | Base de aplicación, responsive y batería de calidad completadas. |
 | 2 | BLOQUEADA | Implementación local y checks aprobados; falta migración de staging y validación real de email/cuentas. |
 | 3 | APROBADA (excepción de entorno autorizada) | Migración verificada; 50/50 pgTAP; A descargó su archivo por Storage API, B recibió denegación; fixtures y pgTAP revertidos y archivos sintéticos eliminados. La prueba se hizo en `main Production` por autorización expresa, no en staging. |
-| 4 | VERIFICACIÓN COMPLETA — DECISIÓN DE ETAPA PENDIENTE DEL USUARIO | Diagnóstico de esquema 9/9, runtime A/B 13/13 y suite SQL 19/19 aprobados en SQL Editor con `ROLLBACK`; E2E local simulado 12/12; E2E contra `main Production` 12/12 (escritorio y móvil). El CRUD real inició sesión con la cuenta existente, creó/editó/recargó/archivó planes, verificó persistencia y ejecutó limpieza del plan temporal bajo RLS sin errores. No se repitió la migración. El usuario decide si aprueba etapa 4 y cuándo avanzar. |
-| 5 | PENDIENTE | |
+| 4 | APROBADA | El usuario confirmó que todas las pruebas de etapa 4 pasan: SQL de esquema/runtime/suite y E2E local/remoto CRUD, escritorio/móvil. |
+| 5 | EN IMPLEMENTACIÓN | CRUD, carga manual y lector ZXing; Open Food Facts configurado tras confirmar el formulario, sin consulta real ejecutada. Migración aplicada, 11/11 condiciones de esquema/seguridad verificadas y aislamiento A/B confirmado en `main Production` con rollback. Sin IA fotográfica por decisión del usuario y términos de Gemini incompatibles con apps de consumo. Pendiente: prueba física de cámara en Safari/iOS. |
 | 6 | PENDIENTE | |
 | 7 | PENDIENTE | |
 | 8 | PENDIENTE | |

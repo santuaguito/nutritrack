@@ -9,6 +9,7 @@ const authenticationPaths = [
   "/olvide-contrasena",
   "/actualizar-contrasena",
   "/auth/callback",
+  "/confirmar-edad",
 ];
 
 function isAuthenticationPath(pathname: string) {
@@ -31,6 +32,8 @@ export async function proxy(request: NextRequest) {
     [
       "a1111111-1111-4111-8111-111111111111",
       "b2222222-2222-4222-8222-222222222222",
+      "c3333333-3333-4333-8333-333333333333",
+      "d4444444-4444-4444-8444-444444444444",
     ].includes(e2eUserId ?? "")
   ) {
     return NextResponse.next();
@@ -99,6 +102,7 @@ export const config = {
     "/verificar/:path*",
     "/olvide-contrasena/:path*",
     "/actualizar-contrasena/:path*",
+    "/confirmar-edad/:path*",
     "/auth/callback/:path*",
   ],
 };
